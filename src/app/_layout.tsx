@@ -40,6 +40,11 @@ function RootNavigator() {
       <Stack.Screen name="login" />
       <Stack.Screen name="register" />
       <Stack.Screen name="index" />
+      <Stack.Screen name="wishlist" options={{ headerShown: true, title: 'Wishlist' }} />
+      <Stack.Screen name="scratch-card" options={{ headerShown: true, title: 'Scratch Card' }} />
+      <Stack.Screen name="guess" options={{ headerShown: true, title: 'Guess Your Santa' }} />
+      <Stack.Screen name="results" options={{ headerShown: true, title: 'Results' }} />
+      <Stack.Screen name="manager" options={{ headerShown: true, title: 'Manager Dashboard' }} />
       <Stack.Screen name="explore" options={{ headerShown: true, title: 'Explore' }} />
     </Stack>
   );

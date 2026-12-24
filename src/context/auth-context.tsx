@@ -11,6 +11,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   login: (payload: LoginRequest) => Promise<void>;
   register: (payload: RegisterRequest) => Promise<void>;
+  updateLocalUser: (patch: Partial<User>) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -67,6 +68,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [persistSession]
   );
 
+  const updateLocalUser = useCallback(
+    async (patch: Partial<User>) => {
+      if (!user) return;
+      const updated = { ...user, ...patch };
+      setUser(updated);
+      await tokenStorage.setUser(updated);
+    },
+    [user]
+  );
+
   const logout = useCallback(async () => {
     await tokenStorage.clearAll();
     setToken(null);
@@ -81,9 +92,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated: Boolean(token && user),
       login,
       register,
+      updateLocalUser,
       logout,
     }),
-    [user, token, isHydrating, login, register, logout]
+    [user, token, isHydrating, login, register, updateLocalUser, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
