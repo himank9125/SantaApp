@@ -70,8 +70,16 @@ export default function RegisterScreen() {
 
   async function handleRegister() {
     setError(null);
-    if (!name.trim() || !email.trim() || !password || !teamName.trim()) {
-      setError("Name, email, password, and team name are required.");
+    if (
+      !profilePicture ||
+      !name.trim() ||
+      !email.trim() ||
+      !password ||
+      !teamName.trim()
+    ) {
+      setError(
+        "Profile photo, name, email, password, and team name are required.",
+      );
       return;
     }
     if (password.length < 6) {
@@ -152,12 +160,12 @@ export default function RegisterScreen() {
                       ? "Change profile photo"
                       : "Add profile photo"}
                   </ThemedText>
-                  <ThemedText
+                  {/* <ThemedText
                     themeColor="textSecondary"
                     style={styles.avatarHint}
                   >
-                    Optional — helps your team recognize you
-                  </ThemedText>
+                    Required — helps your team recognize you
+                  </ThemedText> */}
                 </View>
               </Pressable>
 
@@ -239,7 +247,7 @@ export default function RegisterScreen() {
               </View>
 
               <View style={styles.fieldGroup}>
-                <ThemedText type="smallBold">Wishlist</ThemedText>
+                <ThemedText type="smallBold">Wishlist (Optional)</ThemedText>
                 <TextInput
                   style={[
                     styles.input,
