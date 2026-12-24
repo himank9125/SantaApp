@@ -1,3 +1,5 @@
+import { Platform } from "react-native";
+
 import { apiRequest } from "@/services/api-client";
 import type { AuthResponse, LoginRequest, RegisterRequest } from "@/types/auth";
 
@@ -19,12 +21,19 @@ export const authService = {
     formData.append("wishlist", payload.wishlist.trim());
 
     if (payload.profilePicture) {
-      // React Native FormData accepts { uri, name, type } for file uploads
-      formData.append("profilePicture", {
-        uri: payload.profilePicture.uri,
-        name: payload.profilePicture.name,
-        type: payload.profilePicture.type,
-      } as unknown as Blob);
+      if (Platform.OS === "web") {
+        // On web, FormData requires an actual Blob/File rather than { uri, name, type }
+        const response = await fetch(payload.profilePicture.uri);
+        const blob = await response.blob();
+        formData.append("profilePicture", blob, payload.profilePicture.name);
+      } else {
+        // On iOS/Android, React Native FormData accepts { uri, name, type }
+        formData.append("profilePicture", {
+          uri: payload.profilePicture.uri,
+          name: payload.profilePicture.name,
+          type: payload.profilePicture.type,
+        } as unknown as Blob);
+      }
     }
 
     return apiRequest<AuthResponse>("/auth/register", {

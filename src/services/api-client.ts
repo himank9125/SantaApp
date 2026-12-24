@@ -103,6 +103,71 @@ function buildCurlCommand(
   return parts.join(" \\\n  ");
 }
 
+function sendMultipartXhr<T>(
+  method: string,
+  url: string,
+  headers: Record<string, string>,
+  formData: FormData,
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+
+    for (const [key, value] of Object.entries(headers)) {
+      xhr.setRequestHeader(key, value);
+    }
+
+    xhr.onload = () => {
+      const text = xhr.responseText ?? "";
+      if (xhr.status >= 200 && xhr.status < 300) {
+        if (xhr.status === 204 || !text) {
+          resolve(undefined as T);
+          return;
+        }
+        try {
+          resolve(JSON.parse(text) as T);
+        } catch {
+          reject(
+            new ApiError(
+              "Invalid JSON response from server.",
+              xhr.status,
+              text,
+            ),
+          );
+        }
+        return;
+      }
+      try {
+        const json = JSON.parse(text) as { message?: string; error?: string };
+        const message =
+          json.message ||
+          json.error ||
+          `Request failed with status ${xhr.status}`;
+        reject(new ApiError(message, xhr.status, json));
+      } catch {
+        reject(
+          new ApiError(
+            text || `Request failed with status ${xhr.status}`,
+            xhr.status,
+            text,
+          ),
+        );
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(
+        new ApiError(
+          `Unable to reach server at ${Env.API_BASE_URL}. (Network request failed)`,
+          0,
+        ),
+      );
+    };
+
+    xhr.send(formData);
+  });
+}
+
 export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {},
@@ -130,7 +195,7 @@ export async function apiRequest<T>(
 
   let fetchBody: BodyInit | undefined;
   if (isMultipart && body instanceof FormData) {
-    // Do not manually set Content-Type for FormData so fetch adds the multipart boundary.
+    // Do not manually set Content-Type for FormData so the runtime adds the multipart boundary.
     fetchBody = body;
   } else if (body !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -143,6 +208,10 @@ export async function apiRequest<T>(
     console.log(
       `[API cURL]\n${buildCurlCommand(method, url, headers, body, isMultipart)}`,
     );
+  }
+
+  if (isMultipart && body instanceof FormData) {
+    return sendMultipartXhr<T>(method, url, headers, body);
   }
 
   let response: Response;
