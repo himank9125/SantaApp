@@ -1,98 +1,147 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
+import React from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useAuth } from '@/context/auth-context';
+import { useTheme } from '@/hooks/use-theme';
 
 export default function HomeScreen() {
+  const { user, logout } = useAuth();
+  const theme = useTheme();
+
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView style={styles.screen}>
       <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          <View style={styles.container}>
+            <View style={styles.headerRow}>
+              <View style={styles.profileRow}>
+                {user?.profilePicture ? (
+                  <Image source={{ uri: user.profilePicture }} style={styles.avatar} />
+                ) : (
+                  <View style={styles.avatarFallback}>
+                    <ThemedText style={styles.avatarInitial}>
+                      {(user?.name || 'S').charAt(0).toUpperCase()}
+                    </ThemedText>
+                  </View>
+                )}
+                <View>
+                  <ThemedText type="subtitle">{user?.name ?? 'Participant'}</ThemedText>
+                  <ThemedText themeColor="textSecondary">
+                    {user?.teamName ?? 'Team'} • {user?.role ?? 'user'}
+                  </ThemedText>
+                </View>
+              </View>
+              <Pressable
+                onPress={logout}
+                style={[styles.logoutButton, { backgroundColor: theme.backgroundElement }]}>
+                <ThemedText type="smallBold">Sign out</ThemedText>
+              </Pressable>
+            </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+            <ThemedView type="backgroundElement" style={styles.card}>
+              <ThemedText style={styles.tag}>CURRENT PHASE</ThemedText>
+              <ThemedText type="subtitle">Registration Open</ThemedText>
+              <ThemedText themeColor="textSecondary">
+                Phase countdown and live status will appear here once the phase API is connected.
+              </ThemedText>
+            </ThemedView>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+            <ThemedView type="backgroundElement" style={styles.card}>
+              <ThemedText style={styles.tag}>YOUR WISHLIST</ThemedText>
+              <ThemedText>
+                {user?.wishlist?.trim() ? user.wishlist : 'No wishlist added yet.'}
+              </ThemedText>
+            </ThemedView>
 
-        {Platform.OS === 'web' && <WebBadge />}
+            <ThemedView type="backgroundElement" style={styles.card}>
+              <ThemedText style={styles.tag}>UPCOMING SCREENS</ThemedText>
+              <ThemedText themeColor="textSecondary">
+                Wishlist • Scratch Card • Guess • Results
+                {user?.role === 'manager' || user?.role === 'admin'
+                  ? ' • Manager Dashboard'
+                  : ''}
+              </ThemedText>
+              <ThemedText themeColor="textSecondary" style={styles.hint}>
+                Share the next API endpoints whenever you are ready and we will wire each screen up.
+              </ThemedText>
+            </ThemedView>
+          </View>
+        </ScrollView>
       </SafeAreaView>
     </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
   },
   safeArea: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
+  },
+  scrollContent: {
+    padding: Spacing.four,
+  },
+  container: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    gap: Spacing.three,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+    marginBottom: Spacing.one,
+  },
+  profileRow: {
+    flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    flex: 1,
   },
-  heroSection: {
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+  },
+  avatarFallback: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#C62828',
     alignItems: 'center',
     justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
   },
-  title: {
-    textAlign: 'center',
+  avatarInitial: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '700',
   },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
+  logoutButton: {
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+    paddingVertical: Spacing.two,
+    borderRadius: 10,
+  },
+  card: {
+    padding: Spacing.four,
+    borderRadius: 16,
+    gap: Spacing.one,
+  },
+  tag: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    color: '#C62828',
+  },
+  hint: {
+    marginTop: Spacing.one,
+    fontSize: 13,
   },
 });
